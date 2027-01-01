@@ -1,9 +1,10 @@
 # Art and dependency notes
 
+- The bundled [Rapier 3D compatibility build](https://github.com/dimforge/rapier.js), version 0.21.0, is distributed under Apache 2.0. Its WebAssembly module is embedded in `vendor/rapier.js`. The upstream source map reference was removed.
 - Three.js 0.188.0 is bundled under the MIT license. Space Grotesk, Rajdhani and IBM Plex Mono are bundled under the SIL Open Font License. See `licenses`.
 - [Alps Field](https://polyhaven.com/a/alps_field) by Andreas Mischok provides the tone-mapped panorama. [Concrete Floor](https://polyhaven.com/a/concrete_floor) and [Blue Metal Plate](https://polyhaven.com/a/blue_metal_plate) provide the packed surface wear channels. These assets are [CC0](https://polyhaven.com/license).
 - All lab architecture, machines, signs, robots and plants use the geometry and atlas source in `tools`. The artwork below was produced using the built-in image generator and encoded for the web. It needs no remote image service at runtime. The title portrait is key art. The in-game android is a separate 3D model.
-- The menu clicks and ambient air sounds are generated locally with Web Audio. IWER was used only to test the game.
+- The menu clicks, ambient air, electric crackles and thunder use locally filtered noise from Web Audio. IWER is a development-only test dependency. The preview animation uses original hand keyframes and the same Three.js scene as VR.
 
 ## Title artwork · `assets/awakening.webp`
 

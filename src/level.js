@@ -32,7 +32,7 @@ async function imageMap(name){
   return texture;
 }
 
-function deserialize(raw,tex){
+export function deserialize(raw,tex){
   const headerLength=new Uint32Array(raw,0,1)[0];
   const data=JSON.parse(new TextDecoder().decode(new Uint8Array(raw,4,headerLength)));
   if(data.version!==1)throw Error('Please refresh the page to update the facility.');
@@ -52,7 +52,8 @@ function deserialize(raw,tex){
     g.setAttribute('normal',new T.BufferAttribute(read(Int8Array,3*count),3,true));
     g.setAttribute('finish',new T.BufferAttribute(read(Uint8Array,4*count),4,true));
     g.setAttribute('irradiance',new T.BufferAttribute(read(Uint8Array,3*count),3,true));
-    const mat=materials[zone+pass]??=finishMaterial(tex,zone,pass);
+    const movable=Boolean(data.animations[motion]?.shape||motion==='a07');
+    const mat=materials[zone+pass+movable]??=finishMaterial(tex,zone,pass,movable);
     const mesh=new T.Mesh(g,mat);
     mesh.name=zone+' / '+group+' / '+(motion||pass);
     mesh.renderOrder=pass==='decal'?2:pass==='glass'?3:0;
@@ -71,16 +72,22 @@ function deserialize(raw,tex){
       scene.add(mesh);
     }
     g.computeBoundingSphere();
-    meshes.push({mesh,zone,group});
+    meshes.push({mesh,zone,group,pass,motion,movable});
   }
   if(offset!==raw.byteLength)throw Error('Incomplete facility mesh.');
   scene.add(skyDome(tex.alpine));
+  if(motions.sentinel&&motions.a07){
+    const head=motions.a07.pivot;
+    head.position.sub(motions.sentinel.pivot.position);
+    motions.sentinel.pivot.add(head);
+  }
   const animations=Object.values(motions);
   const timeAxis=new T.Vector3();
   function update(seconds,eyes,moving=true) {
     const t=moving?seconds:0;
     for(const item of animations) {
       const {pivot,type,rate,origin,axis}=item;
+      if(item.detached)continue;
       switch(type){
         case 'prism':
           pivot.rotation.set(.31+t*.11,t*rate,.24);
@@ -101,7 +108,7 @@ function deserialize(raw,tex){
       }
     }
     if(eyes)for(const item of meshes){
-      if(!item.zone||item.group==='architecture')continue;
+      if(item.movable||!item.zone||item.group==='architecture')continue;
       const {x,z}=eyes;
       // A wing can only be seen through its door. Cull the exhibits once the view
       // from another wing no longer intersects both door openings.
@@ -110,7 +117,7 @@ function deserialize(raw,tex){
       item.mesh.visible=eyes.y>3.6 || Math.abs(dz)<11.2 || dx>2.3 || Math.abs(dz)*.35+Math.abs(dx)<8.5;
     }
   }
-  return {scene,blockers:data.blockers,update,meshes};
+  return {scene,blockers:data.blockers,update,meshes,motions};
 }
 
 export async function loadLevel(report=()=>{}) {

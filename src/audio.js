@@ -23,6 +23,10 @@ export class LabSound {
         this.roomGain=a.createGain();this.roomGain.gain.value=0;
         fan.connect(this.filter).connect(this.roomGain).connect(this.master);
         fan.start();
+        const coil=this.coil=a.createBiquadFilter();
+        coil.type='bandpass';coil.frequency.value=740;coil.Q.value=18;
+        this.coilGain=a.createGain();this.coilGain.gain.value=0;
+        fan.connect(coil).connect(this.coilGain).connect(this.master);
         this.volume();this.room(this.zone);
       }
       if(this.ctx.state==='suspended')this.ctx.resume().catch(()=>{});
@@ -40,8 +44,48 @@ export class LabSound {
     this.filter.frequency.setTargetAtTime([321,197,264,124,472][zone]||158,t,.27);
     this.roomGain.gain.setTargetAtTime([.097,.158,.098,.209,.061][zone]||.052,t,.3);
   }
+  hum(amount){
+    if(!this.ctx||!this.coil||Math.abs((this.level||0)-amount)<.008&&amount!==0||this.level===amount)return;
+    this.level=amount;
+    const t=this.ctx.currentTime;
+    this.coil.frequency.setTargetAtTime(210+amount*1030,t,.045);
+    this.coilGain.gain.setTargetAtTime(.31*amount,t,.045);
+  }
+  discharge(effect){
+    const a=this.ctx;
+    // Filtered noise impulses form a dry snap, a sizzle and delayed low thunder.
+    const burst=(offset,duration,f1,f2,gain,type='bandpass')=>{
+      const noise=a.createBufferSource(),filter=a.createBiquadFilter(),v=a.createGain();
+      noise.buffer=this.wind;noise.loop=true;
+      const t=a.currentTime+offset;
+      filter.type=type;filter.Q.value=.76;
+      filter.frequency.setValueAtTime(f1,t);
+      filter.frequency.exponentialRampToValueAtTime(f2,t+duration);
+      v.gain.setValueAtTime(.00001,t);
+      v.gain.exponentialRampToValueAtTime(gain,t+.003);
+      v.gain.exponentialRampToValueAtTime(.00001,t+duration);
+      noise.connect(filter).connect(v).connect(this.master);
+      noise.start(t,Math.random());noise.stop(t+duration+.005);
+    };
+    if(effect==='grip'||effect==='drop'){burst(0,.108,effect==='grip'?646:403,96,.64);return;}
+    if(effect==='ready'||effect==='summon'){
+      burst(0,.31,1430,5820,.21);burst(.06,effect==='summon'?.92:.25,360,83,.82);return;
+    }
+    const large=effect==='strike',poke=effect==='poke',wave=effect==='wave';
+    const energy=large?1:poke?.36:.61;
+    burst(0,.17,3270,387,energy*.71);
+    burst(.008,poke?.22:large?.79:.43,1208,54,energy*1.51);
+    for(let i=0;i<(large?13:5);i++)burst(i*.025+Math.random()*.018,.053,4930,683,energy*(.36-Math.random()*.21));
+    if(wave)burst(.05,1.46,225,3100,1.13);
+    if(large){
+      burst(.079,1.8,237,44,1.4,'lowpass');
+      burst(.28,2.16,153,56,1.04,'lowpass');
+      burst(.64,1.63,119,49,.66,'lowpass');
+    }
+  }
   play(effect='tap'){
     if(!this.ctx||this.settings.muted||!this.settings.volume)return;
+    if(!['tap','jump','hover'].includes(effect)){this.discharge(effect);return;}
     const a=this.ctx,now=a.currentTime;
     const teleport=effect==='jump',hover=effect==='hover';
     const end=now+(teleport?.34:hover?.042:.097);

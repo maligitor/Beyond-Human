@@ -5,7 +5,8 @@ const temp=new T.Vector3(),normal=new T.Vector3(),relative=new T.Vector3(),inv=n
 
 // Canvas drawing is event driven. The panel stays fixed in the local floor space.
 export class SpatialMenu {
-  constructor(parent){
+  constructor(parent,preferences){
+    this.settings=preferences;
     const surface=document.createElement('canvas');surface.width=1200;surface.height=960;
     this.ctx=surface.getContext('2d');
     this.tex=new T.CanvasTexture(surface);
@@ -67,9 +68,30 @@ export class SpatialMenu {
       if(logo?.naturalWidth)c.drawImage(logo,373,106,454,125);
       else txt('BEYOND HUMAN',600,195,80,paper,'Rajdhani','center');
       button('enter',this.started?'RESUME':'ENTER LAB',115,274,970,124,true);
-      button('map','FACILITY MAP',115,416,970,124);
-      button('guide','HAND CONTROLS',115,558,970,124);
-      button('exit','EXIT VR',115,700,970,121);
+      button('powers',this.settings.power==='electricity'?'ELECTRICITY   /   EQUIPPED':'CHOOSE POWER',115,415,970,113,false,'#58daff');
+      button('guide','HAND CONTROLS',115,546,474,108);
+      button('map','FACILITY MAP',607,546,478,108);
+      button('bench','GRIP BENCH',115,672,474,96);
+      button('exit','EXIT VR',607,672,478,96);
+      txt('Keep your play area clear. Small movements are enough.',600,826,31,'#b4c9d1','Space','center');
+    }else if(this.page==='powers'){
+      txt('ELECTRICITY',77,173,64,'#89edff');
+      const enabled=this.settings.power==='electricity';
+      button('equip',enabled?'UNEQUIP':'EQUIP',723,105,402,88,!enabled,'#62edff');
+      const moves=[
+        ['CONTACT','Extend your index finger and touch a surface.'],
+        ['SKY STRIKE','Raise both palms up. Join hands and aim for 2 s.'],
+        ['ARC FIST','Close either fist. Charge, then reach or tap.'],
+        ['GROUND WAVE','Rub flat palms for 2 s or more, then face them down.']
+      ];
+      moves.forEach(([title,info],i)=>{
+        txt(title,78,251+i*108,38,'#7de6ff');
+        txt(info,78,293+i*108,34,paper,'Space');
+      });
+      txt(this.settings.assist?'Seated mode accepts palms below your chest.':'Lower both palms near the floor. No impact needed.',78,661,32,'#bdcbd0','Space');
+      button('assist',this.settings.assist?'SEATED':'FLOOR',75,709,318,108);
+      button('reset','RESET LAB',410,709,385,108);
+      button('back','BACK',812,709,315,108);
     }else if(this.page==='map'){
       txt('FACILITY MAP',600,171,66,paper,'Rajdhani','center');
       rect(578,250,44,444,'#36505a');rect(210,426,769,44,'#36505a');
@@ -78,10 +100,10 @@ export class SpatialMenu {
       button('back','BACK',115,723,970,104);
     }else{
       txt('HAND CONTROLS',600,181,66,paper,'Rajdhani','center');
-      const rows=[['SELECT','Point, then pinch index finger and thumb.'],['TELEPORT','Pinch and hold over open floor. Release to move.'],['MENU','Hold middle finger and thumb together for ½ second.']];
+      const rows=[['GRAB','Cup your fingers around an object. Open to drop.'],['SELECT','Point, then pinch index finger and thumb.'],['TELEPORT','Hold a pinch over open floor. Release to move.'],['MENU','Hold middle finger and thumb together for ½ second.']];
       rows.forEach(([label,info],i)=>{
-        txt(label,86,278+153*i,47,orange);
-        txt(info,86,335+153*i,37,paper,'Space');
+        txt(label,86,252+119*i,40,orange);
+        txt(info,86,300+119*i,34,paper,'Space');
       });
       button('back','BACK',115,723,970,104);
     }

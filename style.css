@@ -265,3 +265,57 @@ select {border:1px solid #7288928c;border-radius:2px;padding:10px 8px 10px 12px;
   *,*::before,*::after {animation-duration:0s!important;transition-duration:0s!important}
 }
 
+
+/* Electricity is equipped independently of the selected reference animation. */
+#powers .icon,.slot {color:#8ee6ff}
+.main-options #powers .slot {display:inline-flex;margin-left:auto;border:1px solid #90deed57;font-size:clamp(10px,.78vw,14px);letter-spacing:.085em;background:#16627a40;padding:.44em .65em;line-height:1;align-items:center}
+#powers .slot.inactive {color:#c1cfd1;border-color:#c1cfd13d;background:#1b282c}
+#panel[data-panel=powers] {width:min(728px,94vw);border-top-color:#86deff;background:linear-gradient(158deg,#162e3a,#08151e 74%)}
+#panel[data-panel=powers] .sheet {padding:clamp(22px,3vw,34px)}
+#panel[data-panel=powers] h2 {margin:14px 0 20px}
+.showcase {position:relative;isolation:isolate;background:#0a1720;overflow:hidden}
+#powerFilm {width:100%;height:auto;display:block;aspect-ratio:960 / 414}
+.footage {position:absolute;left:13px;top:13px;display:flex;align-items:center;gap:8px;color:#e2faff;background:#091824cf;padding:7px 10px;font-size:10px;letter-spacing:.12em}
+.footage i {display:block;width:6px;height:6px;border-radius:50%;background:#71dcff;box-shadow:0 0 9px #1bb7fb}
+#freeze {position:absolute;right:12px;bottom:12px;background:#081622bc;width:36px;height:36px;line-height:1;color:#defaff;font:700 17px Rajdhani,sans-serif}
+.moves {display:grid;grid-template-columns:repeat(4,1fr);gap:2px;margin:6px 0 17px}
+.moves button {background:#92d1f112;border-bottom:2px solid transparent;padding:0 5px;color:#aec7d0;height:48px;font-size:clamp(15px,1.39vw,18px);letter-spacing:.045em}
+.moves button:hover {color:white;background:#92d1f124}
+.moves [aria-pressed=true] {background:linear-gradient(0deg,#1676aa55,#112e40);border-color:#8beaff;color:#bbf2ff}
+#moveText {min-height:3.2em;color:#ebf3f5}
+.kit {display:flex;align-items:center;gap:12px;margin-top:18px;padding-top:18px;border-top:1px solid #8aadba38}
+.kit div {margin-right:auto}
+.kit strong {display:block;font:700 23px Rajdhani,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:#91e6ff}
+.kit span {font-size:11px;color:var(--soft)}
+.kit button {height:46px;padding-inline:26px}
+@media (min-aspect-ratio:1/1) and (max-height:780px) {
+  #panel[data-panel=powers] {width:min(640px,86vw);max-height:95svh}
+  #panel[data-panel=powers] .sheet {padding:20px 26px}
+  #panel[data-panel=powers] h2 {font-size:35px;margin:8px 0 13px}
+  #panel[data-panel=powers] .moves {margin-bottom:10px}
+  #panel[data-panel=powers] .kit {margin-top:11px;padding-top:12px}
+  .moves button {height:41px}
+}
+@media (max-width:590px) {
+  #panel[data-panel=powers] .sheet {padding:20px 15px}
+  #panel[data-panel=powers] .kicker {font-size:10px}
+  #moveText {min-height:6.1em;font-size:14px}
+  .moves {grid-template-columns:1fr 1fr;gap:4px}
+  .moves button {height:41px}
+  .kit {gap:8px;flex-wrap:wrap}
+  .kit span {font-size:9px}
+  .kit strong {font-size:18px}
+  .kit button {height:44px;padding-inline:13px;font-size:15px}
+  .footage {font-size:8px;left:8px;top:8px}
+}
+@media (max-height:480px) and (min-aspect-ratio:1/1) {
+  #menu .main-options button {height:7svh;min-height:25px}
+  #menu .main-options .primary {height:9svh;min-height:29px}
+  #menu .main-options {gap:2px}
+  #menu h1 {margin-bottom:4svh}
+}
+@media (max-height:645px) and (max-aspect-ratio:999/1000) {
+  #menu h1 {margin-bottom:19px}
+  #menu .main-options button {height:clamp(32px,6.5svh,42px)}
+  #menu .main-options .primary {height:clamp(38px,7.3svh,50px)}
+}

@@ -37,6 +37,7 @@
     <symbol id="back" viewBox="0 0 28 28"><path d="M24 14H4m8-8-8 8 8 8"/></symbol>
     <symbol id="previous" viewBox="0 0 28 28"><path d="m17 6-8 8 8 8"/></symbol>
     <symbol id="next" viewBox="0 0 28 28"><path d="m11 6 8 8-8 8"/></symbol>
+    <symbol id="flash" viewBox="0 0 28 28"><path d="M16 2 4 16h8l-1 10 13-15h-9Z"/></symbol>
     <symbol id="pan" viewBox="0 0 28 28"><path d="M3 14h22m-5-5 5 5-5 5M8 9l-5 5 5 5m6-16v22m-4-18 4-4 4 4m-8 14 4 4 4-4"/></symbol>
     <symbol id="refresh" viewBox="0 0 28 28"><path d="M5 12a9.3 9.3 0 1 1 .6 6M5 5v7h7"/></symbol>
     <symbol id="eye" viewBox="0 0 28 28"><path d="M1.5 14C7 4 20 4 26.5 14 20 24 7 24 1.5 14Z"/><circle cx="14" cy="14" r="4"/></symbol>
@@ -77,6 +78,7 @@
       <h1><img id="titleLogo" src="./assets/logo.svg" alt="Beyond Human" draggable="false"></h1>
       <nav class="main-options" aria-label="Main menu">
         <button class="primary" id="launch"><svg class="icon"><use href="#headset"/></svg><span>Enter VR</span><svg class="chevron"><use href="#forward"/></svg></button>
+        <button id="powers"><svg class="icon"><use href="#flash"/></svg>Powers<span class="slot micro" id="loadout">Electricity</span></button>
         <button id="tour"><svg class="icon"><use href="#map"/></svg>Map preview</button>
         <button id="controls"><svg class="icon"><use href="#palm"/></svg>Hand controls</button>
         <button id="options"><svg class="icon"><use href="#settings"/></svg>Settings</button>
@@ -84,7 +86,7 @@
     </div>
     <footer>
       <div class="requirements micro"><svg><use href="#headset"/></svg>Meta Quest 3<span></span><svg><use href="#palm"/></svg>Hand tracking only</div>
-      <div class="build micro">Build 0.1.0<i></i></div>
+      <div class="build micro">Build 0.2.0<i></i></div>
     </footer>
   </main>
 
@@ -125,7 +127,27 @@
           <button id="copy" class="secondary">Copy link</button>
         </div>
       </section>
+      <section data-sheet="powers" hidden>
+        <div class="showcase">
+          <canvas id="powerFilm" width="960" height="414" aria-label="Electricity demonstration"></canvas>
+          <div class="footage micro"><i></i>Lab footage</div>
+          <button id="freeze" aria-label="Pause demonstration" class="tool">Ⅱ</button>
+        </div>
+        <div class="moves" role="group" aria-label="Electricity techniques">
+          <button data-ability="poke">Contact</button>
+          <button data-ability="strike">Sky strike</button>
+          <button data-ability="bolt">Arc fist</button>
+          <button data-ability="wave">Ground wave</button>
+        </div>
+        <p id="moveText" aria-live="polite"></p>
+        <div class="kit">
+          <div><span class="micro">Power slot 01</span><strong id="equipped">Equipped</strong></div>
+          <button id="equip" class="secondary">Unequip</button>
+          <button class="action done">Done</button>
+        </div>
+      </section>
       <section data-sheet="guide" hidden>
+        <div class="guide-step"><svg><use href="#palm"/></svg><div><h3>Grab and release</h3><p>Curl your fingers around an object like a cup. Open your hand to let go. The grip bench in the VR menu has five samples.</p></div></div>
         <div class="guide-step"><svg><use href="#pinch"/></svg><div><h3>Select</h3><p>Aim with either hand. Pinch your index finger and thumb to press a button.</p></div></div>
         <div class="guide-step"><svg><use href="#move"/></svg><div><h3>Teleport</h3><p>Point at open floor. Pinch and hold to aim the landing ring, then release to move. Lift your aim to cancel.</p></div></div>
         <div class="guide-step"><svg><use href="#palm"/></svg><div><h3>Open the menu</h3><p>Hold your middle finger and thumb together for half a second. Choose any room from the facility map.</p></div></div>
@@ -137,6 +159,8 @@
         <div class="option"><label for="quality">VR graphics</label><select id="quality"><option value="balanced">Balanced</option><option value="sharp">Sharp</option><option value="light">Performance</option></select></div>
         <p class="fine">Applies when you enter VR.</p>
         <div class="option"><label for="motion">Ambient motion</label><button id="motion" role="switch" aria-label="Ambient motion" aria-checked="true"></button></div>
+        <div class="option"><label for="assist">Seated ground wave</label><button id="assist" role="switch" aria-label="Seated ground wave" aria-checked="false"></button></div>
+        <p class="fine">Lower charged palms below your chest to trigger the wave.</p>
         <div class="option"><label for="fade">Teleport fade</label><select id="fade"><option value="normal">Standard</option><option value="long">Extended</option></select></div>
         <div class="actions"><button class="action done">Done</button><button id="defaults" class="secondary">Reset defaults</button></div>
       </section>

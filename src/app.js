@@ -1,21 +1,24 @@
 import * as T from '../vendor/three.js';
 import {loadLevel} from './level.js';
 import {LabSound} from './audio.js';
+import {preparePhysics} from './physics.js';
+import {Showcase} from './showcase.js';
 import {Preview} from './preview.js';
 import {LabSession} from './xr.js';
 
 const $=id=>document.getElementById(id),canvas=$('world'),dialog=$('panel');
-const defaults={volume:65,muted:false,quality:'balanced',motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,fade:'normal'};
+const defaults={power:'electricity',assist:false,volume:65,muted:false,quality:'balanced',motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,fade:'normal'};
 const preferences={...defaults};
 try {
   const saved=JSON.parse(localStorage.getItem('beyond-human:preferences')||'{}');
   if(Number.isFinite(saved.volume))preferences.volume=T.MathUtils.clamp(saved.volume,0,100);
   if(['balanced','sharp','light'].includes(saved.quality))preferences.quality=saved.quality;
   if(['normal','long'].includes(saved.fade))preferences.fade=saved.fade;
-  for(const key of ['muted','motion'])if(typeof saved[key]==='boolean')preferences[key]=saved[key];
+  if(['electricity','none'].includes(saved.power))preferences.power=saved.power;
+  for(const key of ['muted','motion','assist'])if(typeof saved[key]==='boolean')preferences[key]=saved[key];
 }catch{ /* A private browsing window can keep all preferences in memory. */ }
 const sound=new LabSound(preferences);
-let level,renderer,preview,xr,canImmerse=false,loadError='',busy=false,redraw=true;
+let level,renderer,preview,xr,showcase,canImmerse=false,loadError='',busy=false,redraw=true;
 const camera=new T.PerspectiveCamera(66,innerWidth/innerHeight,.045,78);
 const player=new T.Group();player.name='Visitor';player.add(camera);
 const body=document.body;
@@ -30,6 +33,7 @@ function display(mode){
   $('feedback').textContent='';
 }
 function modal(type,title){
+  dialog.dataset.panel=type;
   $('panelName').textContent=title;
   for(const item of dialog.querySelectorAll('[data-sheet]'))item.hidden=item.dataset.sheet!==type;
   if(!dialog.open)dialog.showModal();
@@ -103,6 +107,12 @@ function setIcon(id,ref,label){
   $(id).title=label;$(id).setAttribute('aria-label',label);
 }
 function sync(save=true){
+  const active=preferences.power==='electricity';
+  $('loadout').textContent=active?'Electricity':'None';
+  $('loadout').classList.toggle('inactive',!active);
+  $('equipped').textContent=active?'Equipped':'Unequipped';
+  $('equip').textContent=active?'Unequip':'Equip';
+  $('assist').setAttribute('aria-checked',String(preferences.assist));
   const quiet=preferences.muted||preferences.volume===0;
   setIcon('audioToggle',quiet?'mute':'sound',quiet?'Enable sound':'Mute sound');
   $('volume').value=quiet?0:preferences.volume;
@@ -131,6 +141,13 @@ function ui(){
     const b=e.target.closest('button');
     if(b&&!b.contains(e.relatedTarget)&&e.pointerType==='mouse')sound.play('hover');
   });
+  $('assist').onclick=()=>{preferences.assist=!preferences.assist;sync();};
+  $('equip').onclick=()=>{preferences.power=preferences.power==='none'?'electricity':'none';sync();};
+  $('powers').onclick=()=>{
+    if(!needLevel())return;
+    modal('powers','Electricity');showcase.open();
+  };
+  dialog.addEventListener('close',()=>showcase?.close());
   $('controls').onclick=()=>modal('guide','Hand controls');
   $('options').onclick=()=>modal('preferences','Settings');
   $('dismiss').onclick=()=>dialog.close();
@@ -200,6 +217,8 @@ function frame(now,xrFrame){
   if(xrFrame&&renderer.xr.isPresenting){
     xr.tick(now,xrFrame);
     renderer.render(level.scene,camera);
+  }else if(view==='menu'&&showcase?.active&&!document.hidden){
+    showcase.tick(now);
   }else if(view==='preview'&&!document.hidden&&!renderer.xr.isPresenting){
     if(!redraw&&(!preferences.motion||dialog.open||now-lastFrame<31))return;
     lastFrame=now;redraw=false;
@@ -229,10 +248,11 @@ async function boot(){
     renderer.setSize(256,144,false);
     renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local-floor');
     progress=.16;
-    level=await loadLevel(r=>{progress=.16+r*.68;});
+    [level]=await Promise.all([loadLevel(r=>{progress=.16+r*.68;}),preparePhysics()]);
     level.scene.add(player);
     preview=new Preview({camera,canvas,render:()=>{redraw=true;},sound,modal,showMenu});
-    xr=new LabSession({renderer,camera,player,level,preferences,sound,onEnd:showMenu});
+    xr=new LabSession({renderer,camera,player,level,preferences,sound,onEnd:showMenu,sync});
+    showcase=new Showcase(xr,$('powerFilm'));
     camera.position.set(-3.35,1.66,5.47);camera.lookAt(.38,2.05,-1.05);
     camera.updateProjectionMatrix();
     progress=.88;

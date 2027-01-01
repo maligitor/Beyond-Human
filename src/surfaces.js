@@ -1,5 +1,9 @@
 import * as T from '../vendor/three.js';
 
+// Shared by all batches. W holds the instantaneous energy, or zero when idle.
+export const arcLight=new T.Vector4(0,0,0,0);
+export const handLights=[new T.Vector4(0,0,0,0),new T.Vector4(0,0,0,0)];
+
 // Linear light is stored as sqrt(irradiance) / 2. The two colour passes share
 // the same transfer curve. No full-screen compositor, live shadow map or HDR buffer.
 const vertexShader = `
@@ -24,6 +28,13 @@ const fragmentShader = `
   varying vec2 vUV;
   uniform sampler2D lightAtlas, wear, deck, labels, probe, foliage;
   uniform vec3 probePosition, roomMin, roomMax;
+  uniform vec4 flash, leftGlow, rightGlow;
+  vec3 radiance(vec4 source,vec3 norm){
+    vec3 d=source.xyz-vP;
+    float dd=dot(d,d)+.009;
+    float power=source.w*(.22+.78*max(0.,dot(norm,d)*inversesqrt(dd)))/dd;
+    return vec3(.108,.48,1.35)*min(5.,power);
+  }
   const vec3 SUN=vec3(-.549,.669,.499);
   const vec3 HAZE=vec3(.57,.732,.866);
   vec3 film(vec3 x) {
@@ -48,6 +59,10 @@ const fragmentShader = `
     float kind=floor(vPaint.a+.5);
     vec3 base=vPaint.rgb;
     vec3 irradiance=vLight;
+    #ifdef MOBILE_PROP
+      vec3 diffuse=vec3(.295,.38,.46)+.13*N.y+max(0.,dot(N,SUN))*vec3(.84,.757,.623);
+      irradiance=mix(diffuse,clamp(vLight,.21,1.25),.29);
+    #endif
     float alpha=1.;
     vec3 rgb;
     #ifdef GLASS
@@ -106,6 +121,9 @@ const fragmentShader = `
       rgb=albedo*irradiance*(1.-metalness*.63)+indirect+highlight;
       if(kind==4.)rgb=vPaint.rgb*vPaint.rgb*2.29;
     #endif
+    if(flash.w>0.)rgb+=radiance(flash,N);
+    if(leftGlow.w>0.)rgb+=radiance(leftGlow,N);
+    if(rightGlow.w>0.)rgb+=radiance(rightGlow,N);
     float haze=min(.53,dist*(.0022+.000152*dist));
     vec3 result=film(mix(rgb,HAZE,haze)*.958);
     gl_FragColor=vec4(result,alpha);
@@ -114,14 +132,15 @@ const fragmentShader = `
 
 const centres = [[0,3.5,0],[0,2.9,-14],[14,2.9,0],[0,2.9,14],[-14,2.9,0]];
 const probes = [[-2.8,1.9,3.3],[0,1.9,-12.5],[12.5,1.9,0],[0,1.9,12.5],[-12.5,1.9,0]];
-export function finishMaterial(tex, zone, pass) {
+export function finishMaterial(tex, zone, pass, movable=false) {
   const middle = new T.Vector3(...centres[zone]);
   const extents=new T.Vector3(zone?6.1:8.1,zone?2.94:3.54,zone?6.1:8.1);
   const glass=pass==='glass', decal=pass==='decal', leaf=pass==='foliage';
   return new T.ShaderMaterial({
     vertexShader,fragmentShader, name:'Helix '+pass,
-    defines:glass?{GLASS:1}:decal?{LABEL:1}:leaf?{LEAF:1}:{},
+    defines:{...(glass?{GLASS:1}:decal?{LABEL:1}:leaf?{LEAF:1}:{}),...(movable?{MOBILE_PROP:1}:{})},
     uniforms:{
+      flash:{value:arcLight},leftGlow:{value:handLights[0]},rightGlow:{value:handLights[1]},
       lightAtlas:{value:tex.light},wear:{value:tex.wear},deck:{value:tex.deck},
       labels:{value:tex.labels},foliage:{value:tex.foliage},probe:{value:tex['env'+zone]},
       roomMin:{value:middle.clone().sub(extents)},roomMax:{value:middle.clone().add(extents)},
