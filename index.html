@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#091215">
+  <meta name="description" content="Explore an open-air research facility in Beyond Human, a hand-tracked WebXR experience for Meta Quest 3.">
+  <title>Beyond Human</title>
+  <link rel="icon" href="./assets/mark.svg">
+  <link rel="preload" as="image" href="./assets/awakening.webp">
+  <link rel="preload" as="font" type="font/woff2" href="./assets/fonts/rajdhani.woff2" crossorigin>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body data-view="boot">
+  <svg xmlns="http://www.w3.org/2000/svg" class="library" aria-hidden="true">
+    <symbol id="headset" viewBox="0 0 28 28">
+      <path d="M6.4 6h15.2c2.1 0 3.2 1.4 3.6 3.4l1 8.1c.3 2.6-1.1 4.5-3.8 4.5h-3.2c-2.5 0-3.2-3-5.2-3s-2.7 3-5.2 3H5.6c-2.7 0-4.1-1.9-3.8-4.5l1-8.1C3.2 7.4 4.3 6 6.4 6Z"/>
+      <path d="M7.5 11v4m13-4v4m-6.5-4v4"/>
+    </symbol>
+    <symbol id="map" viewBox="0 0 28 28">
+      <path d="m2.8 6.6 7.4-3.1 7.6 3.1 7.4-3.1v18l-7.4 3.1-7.6-3.1-7.4 3.1ZM10.2 3.5v18m7.6-14.9v18"/>
+    </symbol>
+    <symbol id="palm" viewBox="0 0 28 28">
+      <path d="M7.6 16.4V7.5a1.9 1.9 0 0 1 3.8 0v6-9.1a1.9 1.9 0 0 1 3.8 0v8.9-7.7a1.9 1.9 0 0 1 3.8 0v8.7-5.8a1.9 1.9 0 0 1 3.8 0v9.2c0 5.2-3.4 8.2-8 8.2-3.4 0-5.5-1.4-7.1-3.7l-5-7a2 2 0 0 1 3-2.5l3.1 3.6"/>
+    </symbol>
+    <symbol id="settings" viewBox="0 0 28 28">
+      <path d="m11 2.8 1-1h4l1 1 .6 2.5 2.3 1.3 2.6-.7 1.2.6 2 3.4-.1 1.4-2 1.8v2.6l2 1.8.1 1.4-2 3.4-1.2.6-2.6-.7-2.3 1.3L17 26l-1 .5h-4l-1-.5-.6-2.5-2.3-1.3-2.6.7-1.2-.6-2-3.4.1-1.4 2-1.8v-2.6l-2-1.8-.1-1.4 2-3.4 1.2-.6 2.6.7 2.3-1.3Z" transform="translate(0 -.3)"/><circle cx="14" cy="14" r="4.25"/>
+    </symbol>
+    <symbol id="sound" viewBox="0 0 28 28">
+      <path d="M3 10h5l6-5v18l-6-5H3Zm15-1a7.5 7.5 0 0 1 0 10m3-13a11.5 11.5 0 0 1 0 16"/>
+    </symbol>
+    <symbol id="mute" viewBox="0 0 28 28"><path d="M3 10h5l6-5v18l-6-5H3Zm16 1 6 6m-6 0 6-6"/></symbol>
+    <symbol id="expand" viewBox="0 0 28 28"><path d="M4 11V4h7m6 0h7v7m0 6v7h-7m-6 0H4v-7"/></symbol>
+    <symbol id="shrink" viewBox="0 0 28 28"><path d="M11 4v7H4m20 0h-7V4m0 20v-7h7M4 17h7v7"/></symbol>
+    <symbol id="forward" viewBox="0 0 28 28"><path d="m5 5 9 9-9 9m10-18 9 9-9 9"/></symbol>
+    <symbol id="close" viewBox="0 0 28 28"><path d="m6 6 16 16M6 22 22 6"/></symbol>
+    <symbol id="back" viewBox="0 0 28 28"><path d="M24 14H4m8-8-8 8 8 8"/></symbol>
+    <symbol id="previous" viewBox="0 0 28 28"><path d="m17 6-8 8 8 8"/></symbol>
+    <symbol id="next" viewBox="0 0 28 28"><path d="m11 6 8 8-8 8"/></symbol>
+    <symbol id="pan" viewBox="0 0 28 28"><path d="M3 14h22m-5-5 5 5-5 5M8 9l-5 5 5 5m6-16v22m-4-18 4-4 4 4m-8 14 4 4 4-4"/></symbol>
+    <symbol id="refresh" viewBox="0 0 28 28"><path d="M5 12a9.3 9.3 0 1 1 .6 6M5 5v7h7"/></symbol>
+    <symbol id="eye" viewBox="0 0 28 28"><path d="M1.5 14C7 4 20 4 26.5 14 20 24 7 24 1.5 14Z"/><circle cx="14" cy="14" r="4"/></symbol>
+    <symbol id="pinch" viewBox="0 0 28 28"><path d="M19 25c3-2 5-4.5 5-8v-5c0-2-3.5-2-3.5.1V10c0-2-3.5-2.3-3.5 0V8a1.8 1.8 0 0 0-3.5 0V5c0-2-3.5-2-3.5 0v9l-2-2a2.2 2.2 0 0 0-3 3.1l6 8a6 6 0 0 0 2 2M5 4H2m4 3L4 9"/></symbol>
+    <symbol id="move" viewBox="0 0 28 28"><path d="M12 15a6 6 0 0 1 8 0l3 3M5 20c0-10 5-16 11-16 5.6 0 8 7 8 12" stroke-dasharray="3 4"/><ellipse cx="7" cy="21" rx="5" ry="2.2"/><ellipse cx="21" cy="21" rx="5" ry="2.2"/></symbol>
+  </svg>
+
+  <canvas id="world" aria-label="Three-dimensional lab preview" tabindex="-1"></canvas>
+  <div id="poster" aria-hidden="true">
+    <img id="artwork" alt="" fetchpriority="high" src="./assets/awakening.webp" draggable="false">
+    <div class="shade"></div><div id="dust"></div>
+  </div>
+
+  <section id="boot" aria-label="Loading Beyond Human">
+    <div class="loader">
+      <div class="spinner"><span></span><img src="./assets/mark.svg" alt=""></div>
+      <img class="boot-title" src="./assets/logo.svg" alt="Beyond Human">
+      <div class="progress"><div id="progressBar"></div></div>
+      <div class="readout micro"><span id="step">Starting systems</span><span id="percent">0%</span></div>
+      <button id="retry" class="action" hidden>Reload</button>
+    </div>
+  </section>
+
+  <header id="hud" hidden>
+    <div class="identity">
+      <img src="./assets/mark.svg" alt="" width="36" height="34">
+      <span>Helix <b>Research</b></span>
+    </div>
+    <button id="leavePreview" class="utility"><svg><use href="#back"/></svg>Main menu</button>
+    <div class="top-actions">
+      <button class="tool" id="audioToggle" title="Mute sound" aria-label="Mute sound"><svg><use href="#sound"/></svg></button>
+      <button class="tool" id="fullscreen" title="Full screen" aria-label="Full screen"><svg><use href="#expand"/></svg></button>
+    </div>
+  </header>
+
+  <main id="menu" hidden>
+    <div class="menu-content">
+      <h1><img id="titleLogo" src="./assets/logo.svg" alt="Beyond Human" draggable="false"></h1>
+      <nav class="main-options" aria-label="Main menu">
+        <button class="primary" id="launch"><svg class="icon"><use href="#headset"/></svg><span>Enter VR</span><svg class="chevron"><use href="#forward"/></svg></button>
+        <button id="tour"><svg class="icon"><use href="#map"/></svg>Map preview</button>
+        <button id="controls"><svg class="icon"><use href="#palm"/></svg>Hand controls</button>
+        <button id="options"><svg class="icon"><use href="#settings"/></svg>Settings</button>
+      </nav>
+    </div>
+    <footer>
+      <div class="requirements micro"><svg><use href="#headset"/></svg>Meta Quest 3<span></span><svg><use href="#palm"/></svg>Hand tracking only</div>
+      <div class="build micro">Build 0.1.0<i></i></div>
+    </footer>
+  </main>
+
+  <section id="preview" hidden aria-label="Map preview">
+    <div class="tour-foot">
+      <div class="room-caption">
+        <div class="micro kicker"><span id="zoneCode">00</span><i></i><span id="zoneSub">Central hub</span></div>
+        <h2 id="zoneTitle" aria-live="polite">Atrium</h2>
+      </div>
+      <div class="room-steps" aria-label="Switch rooms">
+        <button id="prevRoom" aria-label="Previous room" class="tool"><svg><use href="#previous"/></svg></button>
+        <button class="utility" id="mapButton"><svg><use href="#map"/></svg>Facility map</button>
+        <button id="nextRoom" aria-label="Next room" class="tool"><svg><use href="#next"/></svg></button>
+      </div>
+      <div class="cameraNav">
+        <button class="utility" id="viewpoint" title="Switch viewpoint"><svg><use href="#eye"/></svg>View <span id="viewNumber">1 / 3</span></button>
+        <button class="tool" id="resetView" title="Recenter view" aria-label="Recenter view"><svg><use href="#refresh"/></svg></button>
+      </div>
+    </div>
+    <div class="micro" id="dragHint"><svg><use href="#pan"/></svg>Drag to look around</div>
+    <div id="viewFade"></div>
+  </section>
+
+  <dialog id="panel" aria-labelledby="panelName">
+    <div class="sheet">
+      <button class="tool" id="dismiss" aria-label="Close"><svg><use href="#close"/></svg></button>
+      <div class="micro kicker"><img src="./assets/mark.svg" width="21" height="20" alt="">Beyond Human</div>
+      <h2 id="panelName"></h2>
+      <section data-sheet="vr" hidden>
+        <p id="vrNote"></p>
+        <ol class="instructions">
+          <li>Open this page in Meta Quest Browser on your Quest 3.</li>
+          <li>Enable hand tracking and set both controllers aside.</li>
+          <li>Select <strong>Enter VR</strong> and allow the browser’s VR request.</li>
+        </ol>
+        <div class="actions">
+          <button id="dialogTour" class="action"><svg><use href="#map"/></svg>Map preview</button>
+          <button id="copy" class="secondary">Copy link</button>
+        </div>
+      </section>
+      <section data-sheet="guide" hidden>
+        <div class="guide-step"><svg><use href="#pinch"/></svg><div><h3>Select</h3><p>Aim with either hand. Pinch your index finger and thumb to press a button.</p></div></div>
+        <div class="guide-step"><svg><use href="#move"/></svg><div><h3>Teleport</h3><p>Point at open floor. Pinch and hold to aim the landing ring, then release to move. Lift your aim to cancel.</p></div></div>
+        <div class="guide-step"><svg><use href="#palm"/></svg><div><h3>Open the menu</h3><p>Hold your middle finger and thumb together for half a second. Choose any room from the facility map.</p></div></div>
+        <button class="action done">Got it</button>
+      </section>
+      <section data-sheet="preferences" hidden>
+        <div class="option"><label for="volume">Sound level</label><output id="gain" for="volume"></output></div>
+        <input type="range" min="0" max="100" step="5" id="volume">
+        <div class="option"><label for="quality">VR graphics</label><select id="quality"><option value="balanced">Balanced</option><option value="sharp">Sharp</option><option value="light">Performance</option></select></div>
+        <p class="fine">Applies when you enter VR.</p>
+        <div class="option"><label for="motion">Ambient motion</label><button id="motion" role="switch" aria-label="Ambient motion" aria-checked="true"></button></div>
+        <div class="option"><label for="fade">Teleport fade</label><select id="fade"><option value="normal">Standard</option><option value="long">Extended</option></select></div>
+        <div class="actions"><button class="action done">Done</button><button id="defaults" class="secondary">Reset defaults</button></div>
+      </section>
+      <section data-sheet="plan" hidden>
+        <div id="floorPlan"></div>
+        <div class="micro plan-note">Select a room to preview</div>
+      </section>
+      <section data-sheet="problem" hidden><p id="issue"></p><button class="action" id="reload">Reload</button></section>
+    </div>
+  </dialog>
+  <div id="feedback" role="status"></div>
+  <noscript>This game needs JavaScript to load Three.js.</noscript>
+  <script type="module" src="./src/app.js"></script>
+</body></html>

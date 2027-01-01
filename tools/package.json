@@ -1,0 +1,10 @@
+{
+  "name":"beyond-human-art-tools",
+  "private":true,
+  "type":"module",
+  "scripts":{
+    "draft":"node art.mjs .. rects.json && node build.mjs .. 0 .bake rects.json",
+    "bake":"node art.mjs .. rects.json && node build.mjs .. 2 .bake rects.json"
+  },
+  "dependencies":{"@napi-rs/canvas":"1.2.1","sharp":"0.35.6","three":"0.188.0"}
+}
