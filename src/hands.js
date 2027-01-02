@@ -1,4 +1,5 @@
 import * as T from '../vendor/three.js';
+import {bracer} from './gauntlet.js';
 import {HandPose} from './pose.js';
 import {Pinch} from './navigation.js';
 
@@ -7,6 +8,7 @@ for(const finger of ['index','middle','ring','pinky'])for(const bone of ['metaca
 const up=new T.Vector3(0,1,0),mid=new T.Vector3(),delta=new T.Vector3(),rot=new T.Quaternion(),scale=new T.Vector3(),mat=new T.Matrix4();
 const white=new T.Color(0xe4e9e8),dark=new T.Color(0x344653),orange=new T.Color(0xff6924),ice=new T.Color(0x6feaff);
 const rubber=new T.Color(0x142632),silver=new T.Color(0x92abb3),charge=new T.Color(0x259eff);
+const armor=new T.Color(0x365065),trim=new T.Color(0xe4ad61),lining=new T.Color(0x211d23);
 function glove(){
   return new T.ShaderMaterial({
     vertexShader:`varying vec3 ink,N,P;
@@ -40,7 +42,7 @@ export class TrackedHand {
     this.mesh=new T.InstancedMesh(new T.SphereGeometry(1,10,7),glove(),80);
     this.mesh.frustumCulled=false;this.mesh.matrixAutoUpdate=false;
     this.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
-    this.group.add(this.mesh);
+    this.cuff=bracer();this.group.add(this.mesh,this.cuff);
     this.origin=new T.Vector3();this.dir=new T.Vector3();
     this.pointer=new T.Mesh(new T.CylinderGeometry(.0018,.0011,1,6),new T.MeshBasicMaterial({color:0x94eeff,transparent:true,opacity:.7,depthTest:false,depthWrite:false}));
     this.dot=new T.Mesh(new T.SphereGeometry(.011,10,7),new T.MeshBasicMaterial({color:0xff7636,transparent:true,depthTest:false,depthWrite:false}));
@@ -98,7 +100,7 @@ export class TrackedHand {
     const p=this.pose,pts=p.points,active=this.charge>0;
     // Opaque porcelain shells over dark articulated joints, one draw per hand.
     let n=0;
-    const m=this.mesh;
+    const m=this.mesh,arena=this.cuff.visible;
     for(const [a,b] of edges){
       delta.subVectors(pts[b],pts[a]);const length=delta.length();
       if(length<.001)continue;
@@ -107,7 +109,7 @@ export class TrackedHand {
       rot.setFromUnitVectors(up,delta.multiplyScalar(1/length));
       mid.lerpVectors(pts[a],pts[b],.5);
       mat.compose(mid,rot,scale.set(radius,length*.53+.002,radius));
-      m.setMatrixAt(n,mat);m.setColorAt(n++,palm?dark:white);
+      m.setMatrixAt(n,mat);m.setColorAt(n++,arena?(palm?lining:(b===3||b%5===2)?trim:armor):palm?dark:white);
     }
     for(let i=0;i<25;i++){
       const size=i===0?.024:i%5===4?.0087:i%5===1?.012:.0096;
@@ -119,7 +121,13 @@ export class TrackedHand {
       m.setMatrixAt(n,mat);m.setColorAt(n++,col);
     };
     const s=T.MathUtils.clamp(p.size/.096,.79,1.24);
-    shell(p.palm,.039*s,.047*s,.016*s,dark);
+    shell(p.palm,.039*s,.047*s,.016*s,arena?lining:dark);
+    if(arena){
+      this.cuff.matrix.compose(p.palm,p.rotation,scale.setScalar(s)).premultiply(m.matrix);
+      this.cuff.matrixWorldNeedsUpdate=true;this.cuff.material.uniforms.level.value=this.charge;
+      shell(mid.copy(p.palm).addScaledVector(p.normal,-.011*s),.037*s,.042*s,.012*s,armor);
+      shell(pts[0],.033*s,.023*s,.025*s,lining);
+    }else{
     shell(mid.copy(p.palm).addScaledVector(p.normal,-.011*s),.037*s,.042*s,.012*s,white);
     shell(mid.copy(p.palm).addScaledVector(p.normal,-.021*s),.021*s,.027*s,.005*s,silver);
     shell(mid.addScaledVector(p.normal,-.003*s),.018*s,.024*s,.005*s,rubber);
@@ -127,6 +135,7 @@ export class TrackedHand {
     shell(pts[0],.033*s,.023*s,.025*s,rubber);
     shell(mid.copy(pts[0]).addScaledVector(p.forward,-.011*s),.035*s,.014*s,.027*s,silver);
     shell(mid.addScaledVector(p.forward,-.006*s),.036*s,.008*s,.0275*s,active?ice:orange);
+    }
     m.count=n;m.instanceMatrix.needsUpdate=m.instanceColor.needsUpdate=true;
   }
   point(end,valid=true){

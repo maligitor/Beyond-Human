@@ -96,7 +96,7 @@ export class LabPhysics {
     // surface for the lab, including transparent panes, pipes and the open roof.
     w.createCollider(C.cuboid(21,.08,21).setTranslation(0,-.079,0).setFriction(.78));
     for(const {mesh,pass,motion,movable,group} of level.meshes){
-      if(pass!=='solid'&&pass!=='glass'||group==='exterior'||motion==='a07')continue;
+      if(pass!=='solid'&&pass!=='glass'||group==='exterior'||motion==='a07'||group.startsWith('grandstand'))continue;
       const m=level.motions[motion],geo=mesh.geometry;
       if(movable){
         if(pass==='solid')this.makeProp(m,mesh);
@@ -221,6 +221,7 @@ export class LabPhysics {
     axis.multiplyScalar(2*Math.atan2(axis.length(),q.w)*Math.min(32,1/dt)/Math.max(.00001,axis.length()));
     body.setAngvel(axis.clampLength(0,17),true);
   }
+  targets(){return this.props;}
   kick(o,velocity,at){
     if(!o)return;
     if(o.owner)this.release(o.owner,false);

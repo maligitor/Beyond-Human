@@ -4,10 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#091215">
-  <meta name="description" content="Explore an open-air research facility in Beyond Human, a hand-tracked WebXR experience for Meta Quest 3.">
+  <meta name="description" content="Wield electricity in the Colosseum. A single-player, hand-tracked WebXR survival game for Meta Quest 3.">
   <title>Beyond Human</title>
   <link rel="icon" href="./assets/mark.svg">
-  <link rel="preload" as="image" href="./assets/awakening.webp">
   <link rel="preload" as="font" type="font/woff2" href="./assets/fonts/rajdhani.woff2" crossorigin>
   <link rel="stylesheet" href="./style.css">
 </head>
@@ -39,15 +38,16 @@
     <symbol id="next" viewBox="0 0 28 28"><path d="m11 6 8 8-8 8"/></symbol>
     <symbol id="flash" viewBox="0 0 28 28"><path d="M16 2 4 16h8l-1 10 13-15h-9Z"/></symbol>
     <symbol id="pan" viewBox="0 0 28 28"><path d="M3 14h22m-5-5 5 5-5 5M8 9l-5 5 5 5m6-16v22m-4-18 4-4 4 4m-8 14 4 4 4-4"/></symbol>
+    <symbol id="pause" viewBox="0 0 28 28"><path d="M10 6v16M18 6v16" stroke-width="4"/></symbol>
+    <symbol id="play" viewBox="0 0 28 28"><path d="M8 5v18l14-9Z" fill="currentColor"/></symbol>
     <symbol id="refresh" viewBox="0 0 28 28"><path d="M5 12a9.3 9.3 0 1 1 .6 6M5 5v7h7"/></symbol>
     <symbol id="eye" viewBox="0 0 28 28"><path d="M1.5 14C7 4 20 4 26.5 14 20 24 7 24 1.5 14Z"/><circle cx="14" cy="14" r="4"/></symbol>
     <symbol id="pinch" viewBox="0 0 28 28"><path d="M19 25c3-2 5-4.5 5-8v-5c0-2-3.5-2-3.5.1V10c0-2-3.5-2.3-3.5 0V8a1.8 1.8 0 0 0-3.5 0V5c0-2-3.5-2-3.5 0v9l-2-2a2.2 2.2 0 0 0-3 3.1l6 8a6 6 0 0 0 2 2M5 4H2m4 3L4 9"/></symbol>
     <symbol id="move" viewBox="0 0 28 28"><path d="M12 15a6 6 0 0 1 8 0l3 3M5 20c0-10 5-16 11-16 5.6 0 8 7 8 12" stroke-dasharray="3 4"/><ellipse cx="7" cy="21" rx="5" ry="2.2"/><ellipse cx="21" cy="21" rx="5" ry="2.2"/></symbol>
   </svg>
 
-  <canvas id="world" aria-label="Three-dimensional lab preview" tabindex="-1"></canvas>
+  <canvas id="world" aria-label="Beyond Human 3D view" tabindex="-1"></canvas>
   <div id="poster" aria-hidden="true">
-    <img id="artwork" alt="" fetchpriority="high" src="./assets/awakening.webp" draggable="false">
     <div class="shade"></div><div id="dust"></div>
   </div>
 
@@ -64,7 +64,9 @@
   <header id="hud" hidden>
     <div class="identity">
       <img src="./assets/mark.svg" alt="" width="36" height="34">
-      <span>Helix <b>Research</b></span>
+      <div class="career"><span>Gladiator <b id="playerLevel">LV 01</b></span>
+        <span class="xp-meter"><span class="track"><i id="playerProgress"></i></span><span id="playerXP">0 / 100 XP</span></span>
+      </div>
     </div>
     <button id="leavePreview" class="utility"><svg><use href="#back"/></svg>Main menu</button>
     <div class="top-actions">
@@ -75,22 +77,39 @@
 
   <main id="menu" hidden>
     <div class="menu-content">
+      <div class="chapter micro"><i></i>Colosseum <em></em> Survival</div>
       <h1><img id="titleLogo" src="./assets/logo.svg" alt="Beyond Human" draggable="false"></h1>
       <nav class="main-options" aria-label="Main menu">
         <button class="primary" id="launch"><svg class="icon"><use href="#headset"/></svg><span>Enter VR</span><svg class="chevron"><use href="#forward"/></svg></button>
         <button id="powers"><svg class="icon"><use href="#flash"/></svg>Powers<span class="slot micro" id="loadout">Electricity</span></button>
-        <button id="tour"><svg class="icon"><use href="#map"/></svg>Map preview</button>
+        <button id="watch"><svg class="icon"><use href="#eye"/></svg>Arena preview</button>
         <button id="controls"><svg class="icon"><use href="#palm"/></svg>Hand controls</button>
         <button id="options"><svg class="icon"><use href="#settings"/></svg>Settings</button>
       </nav>
     </div>
     <footer>
       <div class="requirements micro"><svg><use href="#headset"/></svg>Meta Quest 3<span></span><svg><use href="#palm"/></svg>Hand tracking only</div>
-      <div class="build micro">Build 0.2.0<i></i></div>
+      <div class="build micro">Build 0.3.0<i></i></div>
     </footer>
   </main>
 
-  <section id="preview" hidden aria-label="Map preview">
+  <section id="spectator" hidden aria-label="Arena preview">
+    <div class="tour-foot">
+      <div class="room-caption">
+        <div class="micro kicker"><span class="tag">Spectator</span><i></i> Arena preview</div>
+        <h2>Colosseum</h2>
+      </div>
+      <div class="room-steps">
+        <button class="tool" id="watchPlay" aria-label="Pause preview"><svg><use href="#pause"/></svg></button>
+        <button class="utility" id="watchAngle"><svg><use href="#eye"/></svg>View <span id="watchNumber">1 / 3</span></button>
+      </div>
+      <div class="cameraNav">
+        <button class="utility" id="tour"><svg><use href="#map"/></svg>Lab preview</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="preview" hidden aria-label="Lab preview">
     <div class="tour-foot">
       <div class="room-caption">
         <div class="micro kicker"><span id="zoneCode">00</span><i></i><span id="zoneSub">Central hub</span></div>
@@ -123,7 +142,7 @@
           <li>Select <strong>Enter VR</strong> and allow the browser’s VR request.</li>
         </ol>
         <div class="actions">
-          <button id="dialogTour" class="action"><svg><use href="#map"/></svg>Map preview</button>
+          <button id="dialogTour" class="action"><svg><use href="#eye"/></svg>Arena preview</button>
           <button id="copy" class="secondary">Copy link</button>
         </div>
       </section>
@@ -147,10 +166,12 @@
         </div>
       </section>
       <section data-sheet="guide" hidden>
-        <div class="guide-step"><svg><use href="#palm"/></svg><div><h3>Grab and release</h3><p>Curl your fingers around an object like a cup. Open your hand to let go. The grip bench in the VR menu has five samples.</p></div></div>
+        <div class="guide-step"><svg><use href="#flash"/></svg><div><h3>Survive the bout</h3><p>Choose Electricity and wait for the gate. Close a fist to charge, then extend your arm to fire. Defeat every opponent to earn XP. Higher levels bring larger groups.</p></div></div>
+        <div class="guide-step"><svg><use href="#palm"/></svg><div><h3>Block a hit</h3><p>Raise an open hand, palm toward the attacker. A blue shield absorbs one hit, then recharges. Teleport out of marked areas.</p></div></div>
+        <div class="guide-step"><svg><use href="#palm"/></svg><div><h3>Grab and release</h3><p>Curl your fingers around an object like a cup. Open your hand to let go. Toss an orb in the arena or try the lab’s grip bench.</p></div></div>
         <div class="guide-step"><svg><use href="#pinch"/></svg><div><h3>Select</h3><p>Aim with either hand. Pinch your index finger and thumb to press a button.</p></div></div>
         <div class="guide-step"><svg><use href="#move"/></svg><div><h3>Teleport</h3><p>Point at open floor. Pinch and hold to aim the landing ring, then release to move. Lift your aim to cancel.</p></div></div>
-        <div class="guide-step"><svg><use href="#palm"/></svg><div><h3>Open the menu</h3><p>Hold your middle finger and thumb together for half a second. Choose any room from the facility map.</p></div></div>
+        <div class="guide-step"><svg><use href="#palm"/></svg><div><h3>Open the menu</h3><p>Hold your middle finger and thumb together for half a second. This pauses the fight. Choose Practice lab from the lobby to train.</p></div></div>
         <button class="action done">Got it</button>
       </section>
       <section data-sheet="preferences" hidden>

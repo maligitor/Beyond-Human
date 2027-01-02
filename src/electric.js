@@ -78,10 +78,10 @@ export class ElectricFX {
   impact(kind,start,hit){
     const big=kind==='strike',small=kind==='poke',wave=kind==='wave';
     if(!hit.sky){
-      this.marks.add(hit,big?2.75:small?.054:wave?.92:.285);
+      if(!hit.prop?.enemy)this.marks.add(hit,big?2.75:small?.054:wave?.92:.285);
       if(big&&(hit.prop||hit.point.y>.22)){
-        const floor=this.sim.ray(hit.point.clone().addScaledVector(hit.normal,.021),vec().set(0,-1,0),7,hit.prop?.body);
-        if(floor&&floor.normal.y>.7&&floor.point.distanceTo(hit.point)>.21)this.marks.add(floor,2.64);
+        const floor=this.sim.ray(hit.point.clone().addScaledVector(hit.normal,.021),vec().set(0,-1,0),7,hit.prop?.enemy?undefined:hit.prop?.body);
+        if(floor&&!floor.prop?.enemy&&floor.normal.y>.7&&floor.point.distanceTo(hit.point)>.21)this.marks.add(floor,2.64);
       }
     }
     if(hit.prop)this.electrify(hit.prop,big?1.25:small?.64:.89);

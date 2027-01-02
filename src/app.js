@@ -1,5 +1,9 @@
 import * as T from '../vendor/three.js';
-import {loadLevel} from './level.js';
+import {loadLevel,loadArena} from './level.js';
+import {loadFighters} from './fighters.js';
+import {Arena} from './arena.js';
+import {TitleStage} from './stadium.js';
+import {Spectator} from './spectator.js';
 import {LabSound} from './audio.js';
 import {preparePhysics} from './physics.js';
 import {Showcase} from './showcase.js';
@@ -18,18 +22,19 @@ try {
   for(const key of ['muted','motion','assist'])if(typeof saved[key]==='boolean')preferences[key]=saved[key];
 }catch{ /* A private browsing window can keep all preferences in memory. */ }
 const sound=new LabSound(preferences);
-let level,renderer,preview,xr,showcase,canImmerse=false,loadError='',busy=false,redraw=true;
+let level,arena,titleStage,spectator,renderer,preview,xr,showcase,canImmerse=false,loadError='',busy=false,redraw=true;
 const camera=new T.PerspectiveCamera(66,innerWidth/innerHeight,.045,78);
-const player=new T.Group();player.name='Visitor';player.add(camera);
+const player=new T.Group();player.name='Gladiator';player.add(camera);
 const body=document.body;
 let view='boot',feedbackTimer;
 function display(mode){
   view=mode;body.dataset.view=mode;
   $('menu').hidden=mode!=='menu';
   $('preview').hidden=mode!=='preview';
+  $('spectator').hidden=mode!=='arena';
   $('hud').hidden=mode==='xr'||mode==='boot';
-  $('poster').hidden=mode==='xr'||mode==='preview';
-  canvas.setAttribute('aria-hidden',String(mode!=='preview'));
+  $('poster').hidden=mode==='xr'||mode==='preview'||mode==='arena';
+  canvas.setAttribute('aria-hidden',String(mode!=='preview'&&mode!=='arena'));
   $('feedback').textContent='';
 }
 function modal(type,title){
@@ -44,23 +49,36 @@ function message(text){
   feedbackTimer=setTimeout(()=>$('feedback').textContent='',3400);
 }
 function showMenu(){
-  const wasPreview=view==='preview';
-  preview?.hide();display('menu');sound.room(-1);
-  if(wasPreview)$('tour').focus({preventScroll:true});
+  const wasPreview=view==='preview'||view==='arena';
+  spectator?.close();preview?.hide();display('menu');sound.room(-1);
+  if(wasPreview)$('watch').focus({preventScroll:true});
+  if(arena){
+    const p=arena.profile.rank;
+    $('playerLevel').textContent='LV '+String(p.level).padStart(2,'0');
+    $('playerXP').textContent=p.value+' / '+p.goal+' XP';
+    $('playerProgress').style.width=p.fraction*100+'%';
+  }
   if(renderer&&!renderer.xr.isPresenting){
     player.position.set(0,0,0);player.rotation.set(0,0,0);player.updateMatrixWorld(true);
-    renderer.setPixelRatio(1);renderer.setSize(240,135,false);
+    resize();
   }
+  if(loadError){$('issue').textContent=loadError;modal('problem','Game unavailable');}
 }
 function needLevel(){
   if(level&&renderer&&!renderer.getContext().isContextLost())return true;
   $('issue').textContent=loadError||'The graphics context was interrupted. Reload to reconnect.';
-  modal('problem','Lab unavailable');return false;
+  modal('problem','Game unavailable');return false;
 }
 function launchTour(){
   if(dialog.open)dialog.close();
   if(!needLevel())return;
-  display('preview');resize();preview.open();
+  spectator.close();display('preview');resize();preview.open();
+  canvas.focus({preventScroll:true});sound.play('jump');
+}
+function launchWatch(){
+  if(dialog.open)dialog.close();
+  if(!needLevel())return;
+  display('arena');spectator.open();resize();
   canvas.focus({preventScroll:true});sound.play('jump');
 }
 function questHelp(note){
@@ -79,7 +97,7 @@ async function detectXR(){
 async function enterVR(){
   if(busy)return;
   if(!window.isSecureContext||location.protocol==='file:')return questHelp('For VR, open the HTTPS version of this game on your headset.');
-  if(!canImmerse)return questHelp('This browser can preview the map. Immersive play requires Quest 3 hand tracking.');
+  if(!canImmerse)return questHelp('You can watch a Colosseum bout here. Immersive play requires Quest 3 hand tracking.');
   if(!needLevel())return;
   busy=true;
   $('launch').disabled=true;
@@ -147,7 +165,7 @@ function ui(){
     if(!needLevel())return;
     modal('powers','Electricity');showcase.open();
   };
-  dialog.addEventListener('close',()=>showcase?.close());
+  dialog.addEventListener('close',()=>{if(showcase?.active){showcase.close();resize();}});
   $('controls').onclick=()=>modal('guide','Hand controls');
   $('options').onclick=()=>modal('preferences','Settings');
   $('dismiss').onclick=()=>dialog.close();
@@ -164,7 +182,8 @@ function ui(){
   $('fade').onchange=e=>{preferences.fade=e.target.value;sync();};
   $('motion').onclick=()=>{preferences.motion=!preferences.motion;sync();};
   $('defaults').onclick=()=>{Object.assign(preferences,defaults);sync();};
-  $('tour').onclick=$('dialogTour').onclick=launchTour;
+  $('tour').onclick=launchTour;
+  $('watch').onclick=$('dialogTour').onclick=launchWatch;
   $('copy').onclick=async()=>{
     try{await navigator.clipboard.writeText(location.href);$('copy').textContent='Link copied';}
     catch{$('copy').textContent='Copy from address bar';}
@@ -183,6 +202,7 @@ function ui(){
   });
   $('retry').onclick=$('reload').onclick=()=>location.reload();
   document.addEventListener('keydown',e=>{
+    if(view==='arena'&&e.key==='Escape'){showMenu();return;}
     if(view!=='menu'||dialog.open||busy||e.ctrlKey||e.metaKey||e.altKey)return;
     if(!['ArrowDown','ArrowUp'].includes(e.key))return;
     e.preventDefault();
@@ -195,19 +215,21 @@ function ui(){
   navigator.xr?.addEventListener?.('devicechange',detectXR);
   canvas.addEventListener('webglcontextlost',e=>{
     e.preventDefault();
-    if(view==='preview')showMenu();
+    if(view==='preview'||view==='arena')showMenu();
     if(view==='xr')renderer?.xr.getSession()?.end().catch(()=>{});
     message('Graphics paused. Waiting for the display.');
   });
-  canvas.addEventListener('webglcontextrestored',()=>{redraw=true;message('Graphics restored.');});
+  canvas.addEventListener('webglcontextrestored',()=>{resize();message('Graphics restored.');});
 }
 function resize(){
-  if(!renderer||renderer.xr.isPresenting||busy)return;
+  if(!renderer||renderer.xr.isPresenting||showcase?.active)return;
   camera.aspect=innerWidth/innerHeight;
-  if(view==='preview'){
+  if(view==='preview'||view==='menu'||view==='arena'){
     renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.7,Math.sqrt(3000000/(innerWidth*innerHeight))));
     renderer.setSize(innerWidth,innerHeight,false);
-    preview?.resize();
+    if(view==='preview')preview?.resize();
+    if(view==='menu')titleStage?.resize(innerWidth,innerHeight);
+    if(view==='arena')spectator?.resize(innerWidth/innerHeight);
   }
   camera.updateProjectionMatrix();
   redraw=true;
@@ -216,9 +238,18 @@ let lastFrame=0;
 function frame(now,xrFrame){
   if(xrFrame&&renderer.xr.isPresenting){
     xr.tick(now,xrFrame);
-    renderer.render(level.scene,camera);
-  }else if(view==='menu'&&showcase?.active&&!document.hidden){
+    renderer.render(xr.activeLevel.scene,camera);
+  }else if(document.hidden||renderer.xr.isPresenting)return;
+  else if(view==='menu'&&showcase?.active){
     showcase.tick(now);
+  }else if(view==='menu'){
+    if(!redraw&&(!preferences.motion||dialog.open||now-lastFrame<32))return;
+    lastFrame=now;redraw=false;
+    titleStage.draw(renderer,now,preferences.motion);
+  }else if(view==='arena'){
+    if(!redraw&&now-lastFrame<22)return;
+    lastFrame=now;
+    spectator.draw(renderer,now,redraw);redraw=false;
   }else if(view==='preview'&&!document.hidden&&!renderer.xr.isPresenting){
     if(!redraw&&(!preferences.motion||dialog.open||now-lastFrame<31))return;
     lastFrame=now;redraw=false;
@@ -239,7 +270,7 @@ async function boot(){
     const percentage=Math.round(shown*100);
     $('progressBar').style.width=percentage+'%';
     $('percent').textContent=percentage+'%';
-    $('step').textContent=shown<.17?'Starting systems':shown<.67?'Loading facility':shown<.92?'Preparing display':'Systems ready';
+    $('step').textContent=shown<.17?'Starting systems':shown<.67?'Building Colosseum':shown<.92?'Preparing display':'Systems ready';
     if(shown===1)finished();else requestAnimationFrame(meter);
   }
   requestAnimationFrame(meter);
@@ -248,25 +279,33 @@ async function boot(){
     renderer.setSize(256,144,false);
     renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local-floor');
     progress=.16;
-    [level]=await Promise.all([loadLevel(r=>{progress=.16+r*.68;}),preparePhysics()]);
+    const [lab,ring,models]=await Promise.all([
+      loadLevel(r=>{progress=.16+r*.58;}),loadArena(),loadFighters(),preparePhysics()
+    ]);
+    level=lab;
+    arena=new Arena(ring,models,sound,preferences);
+    titleStage=new TitleStage(ring,models);
+    spectator=new Spectator(arena,titleStage,preferences);
     level.scene.add(player);
     preview=new Preview({camera,canvas,render:()=>{redraw=true;},sound,modal,showMenu});
-    xr=new LabSession({renderer,camera,player,level,preferences,sound,onEnd:showMenu,sync});
+    xr=new LabSession({renderer,camera,player,level,arena,preferences,sound,onEnd:showMenu,sync});
     showcase=new Showcase(xr,$('powerFilm'));
     camera.position.set(-3.35,1.66,5.47);camera.lookAt(.38,2.05,-1.05);
     camera.updateProjectionMatrix();
     progress=.88;
     level.update(0,camera.position);
-    await renderer.compileAsync(level.scene,camera);
+    titleStage.resize(innerWidth,innerHeight);
+    await Promise.all([renderer.compileAsync(titleStage.scene,titleStage.camera),
+      renderer.compileAsync(ring.scene,titleStage.camera)]);
     progress=.96;
-    renderer.render(level.scene,camera);
+    titleStage.draw(renderer,0,false);
     renderer.setAnimationLoop(frame);
   }catch(err){
     console.error(err);
-    loadError=renderer?'The facility files could not be loaded. Check your connection and reload the page.':'This map needs WebGL 2. Enable hardware acceleration in your browser, then reload.';
+    loadError=renderer?'The game files could not be loaded. Check your connection and reload the page.':'This map needs WebGL 2. Enable hardware acceleration in your browser, then reload.';
     level=null;
   }
-  await Promise.allSettled([$('artwork').decode(),$('titleLogo').decode(),document.fonts.ready,xrCheck]);
+  await Promise.allSettled([$('titleLogo').decode(),document.fonts.ready,xrCheck]);
   progress=1;
   await smooth;
   showMenu();

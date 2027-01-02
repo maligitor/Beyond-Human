@@ -6,18 +6,23 @@ import {Abilities} from './abilities.js';
 import {ElectricFX} from './electric.js';
 import {LabPhysics} from './physics.js';
 import {TrackedHand} from './hands.js';
+import {arenaPath} from './survival.js';
+import {FightHUD} from './battle-view.js';
 
 const local=new T.Vector3(),world=new T.Vector3(),dir=new T.Vector3(),target=new T.Vector3(),hit=new T.Vector3();
 const settings={balanced:[.9,.6],sharp:[1,.4],light:[.77,.83]};
 export class LabSession {
-  constructor({renderer,camera,player,level,preferences,sound,onEnd,sync}){
-    Object.assign(this,{renderer,camera,player,level,preferences,sound,onEnd,sync});
+  constructor({renderer,camera,player,level,arena,preferences,sound,onEnd,sync}){
+    Object.assign(this,{renderer,camera,player,level,arena,preferences,sound,onEnd,sync});
     this.rig=new T.Group();player.add(this.rig);
     this.hands=['left','right'].map(side=>new TrackedHand(this.rig,side));
     this.sim=new LabPhysics(level);
     this.fx=new ElectricFX(level.scene,this.sim,sound,preferences);
     this.abilities=new Abilities(this.sim,this.fx,sound,preferences);
+    this.lab={sim:this.sim,fx:this.fx,abilities:this.abilities};
+    this.inArena=false;this.hud=new FightHUD(this.rig);
     this.menu=new SpatialMenu(this.rig,preferences);
+    this.menu.match=arena.match;
     this.ring=new T.Mesh(new T.RingGeometry(.215,.249,44),new T.MeshBasicMaterial({color:0x70efff,side:T.DoubleSide}));
     this.ring.rotation.x=-Math.PI/2;this.rig.add(this.ring);
     this.blackout=new T.Mesh(new T.SphereGeometry(.28,12,8),new T.MeshBasicMaterial({
@@ -31,11 +36,26 @@ export class LabSession {
       this.reference?.removeEventListener('reset',this.reset);
       this.session=null;this.reference=null;
       this.rig.visible=false;this.cancel();this.menu.close();this.abilities.reset(this.hands);
+      if(this.inArena){this.arena.stop(this.hands);this.switchMode(false);}
       this.onEnd();
     });
   }
+  get activeLevel(){return this.inArena?this.arena.level:this.level;}
+  switchMode(arena){
+    this.abilities.pause(this.hands);
+    this.hud.mesh.visible=false;
+    this.inArena=this.menu.arena=arena;
+    for(const h of this.hands)h.cuff.visible=arena;
+    const mode=arena?this.arena:this.lab;
+    this.abilities=mode.abilities;this.fx=mode.fx;this.sim=mode.sim;
+    this.activeLevel.scene.add(this.player);
+    this.activeLevel.scene.updateMatrixWorld(true);
+    this.menu.started=false;
+    this.untracked=0;
+  }
   cancel(){
     this.abilities.pause(this.hands);
+    this.hud.mesh.visible=false;
     this.jump=null;this.blackout.visible=this.ring.visible=false;
     for(const h of this.hands)h.lose();
   }
@@ -47,7 +67,7 @@ export class LabSession {
       requiredFeatures:['local-floor','hand-tracking']
     });
     try{
-      this.cancel();this.rig.visible=true;
+      this.cancel();this.switchMode(true);this.rig.visible=true;
       this.menu.started=false;this.menu.zone=0;this.menu.tracked=false;
       this.zone=0;this.placeOnNextPose=true;this.last=0;
       this.camera.position.set(0,0,0);this.camera.rotation.set(0,0,0);
@@ -59,6 +79,7 @@ export class LabSession {
       this.reference?.addEventListener('reset',this.reset);
     }catch(error){
       try{await this.session?.end();}catch{}
+      if(this.inArena)this.switchMode(false);
       this.rig.visible=false;throw error;
     }
   }
@@ -69,7 +90,7 @@ export class LabSession {
     const shift=dir.copy(local).applyQuaternion(p.quaternion);
     p.position.set(x-shift.x,0,z-shift.z);
     p.updateMatrixWorld(true);
-    this.zone=roomFor(x,z);
+    this.zone=this.inArena?0:roomFor(x,z);
     this.sound.room(this.zone);
   }
   goToRoom(i){
@@ -78,6 +99,9 @@ export class LabSession {
   }
   show(page){
     this.abilities.pause(this.hands);
+    this.hud.mesh.visible=false;
+    const phase=this.arena.match.phase;
+    if(this.inArena&&page==='main'&&(phase==='lost'||phase==='won'))page='result';
     this.menu.zone=this.zone;this.menu.show(page,local,this.yaw);
     this.ring.visible=false;
     for(const h of this.hands)h.aiming=false;
@@ -92,8 +116,30 @@ export class LabSession {
     this.sound.play();
     if(id==='exit'){this.session.end().catch(()=>{});return;}
     if(id==='back')this.show('main');
-    else if(id==='guide'||id==='map'||id==='powers')this.show(id);
+    else if(id==='arena'){
+      this.transition(now,()=>{this.switchMode(true);this.move(0,11.96,0);this.show('main');});
+    }
+    else if(id==='practice'){
+      this.transition(now,()=>{
+        this.arena.stop(this.hands);this.switchMode(false);
+        this.goToRoom(0);this.show('main');
+      });
+    }
+    else if(id==='fight'||id==='next'||id==='retryFight'){
+      if(!this.inArena)return;
+      this.preferences.power='electricity';this.sync();
+      this.transition(now,()=>{
+        this.move(0,11.96,0);this.arena.start(this.hands,id==='next');
+        this.menu.started=true;this.menu.close();
+      });
+    }
+    else if(id==='guide'||id==='map'||id==='powers'||id==='rules'||id==='retire')this.show(id);
+    else if(id==='lobby')this.transition(now,()=>{
+      this.arena.stop(this.hands);this.menu.started=false;
+      this.move(0,11.96,0);this.show('main');
+    });
     else if(id==='equip'||id==='assist'){
+      if(id==='equip'&&this.inArena&&this.menu.started)return;
       if(id==='equip')this.preferences.power=this.preferences.power==='none'?'electricity':'none';
       else this.preferences.assist=!this.preferences.assist;
       this.sync();this.menu.draw();
@@ -122,10 +168,13 @@ export class LabSession {
     dir.set(0,0,-1).applyQuaternion(pose.transform.orientation);
     this.yaw=Math.atan2(-dir.x,-dir.z);
     if(this.placeOnNextPose){
-      this.goToRoom(this.zone);this.show('main');this.placeOnNextPose=false;
+      if(this.inArena)this.move(0,11.96,0);
+      else this.goToRoom(this.zone);
+      this.show('main');this.placeOnNextPose=false;
     }
     world.copy(local).applyMatrix4(this.player.matrixWorld);
-    this.level.update(now*.001,world,this.preferences.motion);
+    this.activeLevel.update(now*.001,world,this.preferences.motion);
+    if(this.inArena)this.arena.lights(this.preferences.motion?now*.001:0);
     if(this.jump){
       const jump=this.jump,f=(now-jump.start)/jump.duration;
       this.blackout.visible=true;this.blackout.position.copy(local);
@@ -172,8 +221,24 @@ export class LabSession {
       if(clicked)this.choose(clicked,now);
       return;
     }
-    this.abilities.update(dt,this.hands,world);
+    if(this.inArena){
+      const match=this.arena.match;
+      if(!count){
+        this.untracked+=dt;
+        if(this.untracked>.63){
+          if(this.untracked-dt<=.63)this.abilities.pause(this.hands);
+          this.hud.update(match,local,this.yaw,world,this.yaw+this.player.rotation.y,false);
+          return;
+        }
+      }else this.untracked=0;
+      this.sound.face(world,this.yaw+this.player.rotation.y);
+      if(this.arena.tick(dt,world,this.hands)){
+        this.show('result');return;
+      }
+      this.hud.update(match,local,this.yaw,world,this.yaw+this.player.rotation.y,true);
+    }else this.abilities.update(dt,this.hands,world);
     for(const h of this.hands)if(h.tracked)h.draw();
+    if(this.inArena&&this.arena.match.phase!=='fight')return;
     // A pinch started on a menu button must be released before it can start a move.
     for(const h of this.hands){
       if(!h.tracked)continue;
@@ -187,7 +252,7 @@ export class LabSession {
       if(t>0&&t<8.6){
         hit.copy(h.origin).addScaledVector(h.dir,t);hit.y=.032;
         target.copy(hit).applyMatrix4(this.player.matrixWorld);
-        valid=clearPath(world,target,this.level.blockers)&&!this.sim.blocked(target);
+        valid=(this.inArena?arenaPath(world,target):clearPath(world,target,this.level.blockers))&&!this.sim.blocked(target);
         h.point(hit,valid);
         this.ring.visible=true;this.ring.position.copy(hit);
         this.ring.material.color.setHex(valid?0x62f2ff:0xff6927);

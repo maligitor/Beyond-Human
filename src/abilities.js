@@ -135,7 +135,7 @@ export class Abilities {
     if(aim.dot(arm)<.32)aim.copy(arm);
     else aim.lerp(arm,.24).normalize();
     const start=p.points[11].clone().addScaledVector(aim,.013);
-    const hit=this.sim.ray(start,aim,37);
+    const hit=this.sim.shot?this.sim.shot(start,aim,37):this.sim.ray(start,aim,37);
     if(hit&&hit.distance<.165){
       // Give direct knuckle contact priority over the ranged discharge.
       if(hit.distance>.022)return;
@@ -148,7 +148,7 @@ export class Abilities {
     if(hit.prop){
       const v=dir.clone().normalize().multiplyScalar(strength);
       v.y+=strength*.41;
-      this.sim.kick(hit.prop,v,hit.point);
+      this.sim.kick(hit.prop,v,hit.point,kind);
     }
     this.fx.impact(kind,start,hit);
     this.sound.play(kind);
@@ -180,11 +180,11 @@ export class Abilities {
       if(fingers.dot(line)<.22)fingers.copy(line);
       if(!s.hit)s.direction.copy(fingers);
       else s.direction.lerp(fingers,1-Math.exp(-dt*15)).normalize();
-      const aim=this.sim.ray(origin,s.direction,45);
+      const aim=this.sim.shot?this.sim.shot(origin,s.direction,45,.038):this.sim.ray(origin,s.direction,45);
       s.hit=aim;
       if(!aim){s.hold=0;s.lock=null;return;}
       const tolerance=Math.max(.115,.046*aim.distance);
-      if(!s.lock||aim.prop!==s.lock.prop||aim.point.distanceTo(s.lock.point)>tolerance){
+      if(!s.lock||aim.prop!==s.lock.prop||(!aim.prop?.enemy&&aim.point.distanceTo(s.lock.point)>tolerance)){
         s.lock=aim;s.hold=0;
       }else s.hold+=dt;
       if(s.hold+1e-6>=AIM_SECONDS){
@@ -234,7 +234,7 @@ export class Abilities {
   }
   strike(hit){
     this.fx.impact('strike',hit.point,hit);this.sound.play('strike');
-    for(const o of this.sim.props){
+    for(const o of this.sim.targets()){
       const delta=vec().subVectors(o.pivot.position,hit.point);
       const dist=Math.max(0,delta.length()-o.radius*.66);
       if(dist>3.55)continue;
@@ -244,20 +244,20 @@ export class Abilities {
       if(v.lengthSq()<.024)v.set(.46,0,-1);
       v.normalize().multiplyScalar(6.4*factor);
       v.y=5.3*factor;
-      this.sim.kick(o,v,hit.point);
+      this.sim.kick(o,v,hit.point,"strike");
       this.fx.electrify(o,1.06);
     }
   }
   wave(dt){
     const wave=this.burst;
     wave.time+=dt;wave.radius=wave.time*5.7;
-    for(const o of this.sim.props){
+    for(const o of this.sim.targets()){
       if(wave.hit.has(o)||o.pivot.position.y>2.35)continue;
       const v=vec().subVectors(o.pivot.position,wave.center).setY(0);
       if(v.length()>wave.radius+o.radius*.65)continue;
       wave.hit.add(o);
       v.normalize().multiplyScalar(3.85);v.y=2.95;
-      this.sim.kick(o,v,wave.center);this.fx.electrify(o,.63);
+      this.sim.kick(o,v,wave.center,"wave");this.fx.electrify(o,.63);
     }
     if(wave.time>=wave.duration)this.burst=null;
   }

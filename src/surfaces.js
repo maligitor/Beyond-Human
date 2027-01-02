@@ -36,7 +36,11 @@ const fragmentShader = `
     return vec3(.108,.48,1.35)*min(5.,power);
   }
   const vec3 SUN=vec3(-.549,.669,.499);
-  const vec3 HAZE=vec3(.57,.732,.866);
+  #ifdef ARENA
+    const vec3 HAZE=vec3(1.068,.695,.405);
+  #else
+    const vec3 HAZE=vec3(.57,.732,.866);
+  #endif
   vec3 film(vec3 x) {
     x=max(x,vec3(0.));
     vec3 t=(x*(2.51*x+.03))/(x*(2.43*x+.59)+.14);
@@ -80,6 +84,10 @@ const fragmentShader = `
       vec4 d=texture2D(labels,vUV);
       if(d.a<.46)discard;
       vec3 ink=d.rgb*base;
+      #ifdef ARENA
+        irradiance=vec3(.55,.46,.39)+max(.0,dot(N,SUN))*vec3(1.61,1.14,.76);
+        if(vP.y<.05)irradiance*=.64;
+      #endif
       rgb=ink*ink*(kind==4.?vec3(1.12):max(irradiance,vec3(.22,.27,.31)));
     #else
       if(vUV.x>0.){
@@ -99,12 +107,26 @@ const fragmentShader = `
         refl=.218;rough=.145;variation=marks*.14;
       }else if(kind==5.){
         rough=.95;refl=.01;variation=speck*.98;
+        #ifdef ARENA
+          variation+=texture2D(wear,plane*.122).y*.69-.47+marks*.92;
+          base*=mix(vec3(.56,.42,.31),vec3(1.),smoothstep(0.,.43,vP.y));
+        #endif
       }else if(kind==6.){
+        #ifdef ARENA
+          vec3 sand=texture2D(deck,vP.xz*.31).rgb;
+          float packedSand=texture2D(deck,vP.zx*.0725).g;
+          float abrasion=texture2D(wear,vP.zx*.152).r;
+          base=vec3(.32,.258,.185)+sand*vec3(.732,.619,.532);
+          base*=.836+(packedSand-.5)*.59+abrasion*.21;
+          rough=.94;refl=.012;variation=speck*.33;
+          N=normalize(N+vec3(speck,0.,marks)*.143);
+        #else
         float tile=texture2D(deck,vP.xz*.5).r;
         variation=speck*.44+marks*.23;
         base*=tile*1.545;
         rough=.285+marks*.44;refl=.13;
         N=normalize(N+vec3(speck,0.,marks)*.046);
+        #endif
       }else if(kind==7.){
         refl=.05;rough=.47;variation=speck*.49;
         irradiance=max(irradiance,vec3(.38,.48,.36));
@@ -124,7 +146,12 @@ const fragmentShader = `
     if(flash.w>0.)rgb+=radiance(flash,N);
     if(leftGlow.w>0.)rgb+=radiance(leftGlow,N);
     if(rightGlow.w>0.)rgb+=radiance(rightGlow,N);
-    float haze=min(.53,dist*(.0022+.000152*dist));
+    #ifdef ARENA
+      rgb*=vec3(1.14,.951,.814);
+      float haze=min(.263,dist*(.00162+.000090*dist));
+    #else
+      float haze=min(.53,dist*(.0022+.000152*dist));
+    #endif
     vec3 result=film(mix(rgb,HAZE,haze)*.958);
     gl_FragColor=vec4(result,alpha);
   }
@@ -135,10 +162,11 @@ const probes = [[-2.8,1.9,3.3],[0,1.9,-12.5],[12.5,1.9,0],[0,1.9,12.5],[-12.5,1.
 export function finishMaterial(tex, zone, pass, movable=false) {
   const middle = new T.Vector3(...centres[zone]);
   const extents=new T.Vector3(zone?6.1:8.1,zone?2.94:3.54,zone?6.1:8.1);
+  if(tex.arena){middle.set(0,8,0);extents.set(18,8,18);}
   const glass=pass==='glass', decal=pass==='decal', leaf=pass==='foliage';
   return new T.ShaderMaterial({
     vertexShader,fragmentShader, name:'Helix '+pass,
-    defines:{...(glass?{GLASS:1}:decal?{LABEL:1}:leaf?{LEAF:1}:{}),...(movable?{MOBILE_PROP:1}:{})},
+    defines:{...(tex.arena?{ARENA:1}:{}),...(glass?{GLASS:1}:decal?{LABEL:1}:leaf?{LEAF:1}:{}),...(movable?{MOBILE_PROP:1}:{})},
     uniforms:{
       flash:{value:arcLight},leftGlow:{value:handLights[0]},rightGlow:{value:handLights[1]},
       lightAtlas:{value:tex.light},wear:{value:tex.wear},deck:{value:tex.deck},
@@ -152,9 +180,9 @@ export function finishMaterial(tex, zone, pass, movable=false) {
   });
 }
 
-export function skyDome(map){
+export function skyDome(map,warm=false){
   const sky=new T.Mesh(new T.SphereGeometry(52,64,32),new T.ShaderMaterial({
-    uniforms:{panorama:{value:map}},
+    uniforms:{panorama:{value:map}},defines:warm?{ARENA:1}:{},
     side:T.BackSide,depthWrite:false,
     vertexShader:`
       varying vec3 dir;
@@ -175,6 +203,11 @@ export function skyDome(map){
         float v=.5-e*.31831-.052*(1.-smoothstep(.08,.72,e));
         vec3 sky=texture2D(panorama,vec2(u,clamp(v*1.560976,.0,.999))).rgb;
         sky=mix(sky,vec3(.735,.819,.854),.18*(1.-smoothstep(-.1,.39,e)));
+        #ifdef ARENA
+          float toward=max(0.,dot(d,normalize(vec3(-.55,.67,.5))));
+          sky=mix(vec3(.991,.672,.41),sky*vec3(1.05,.998,.92),smoothstep(.025,.79,d.y));
+          sky+=vec3(1.,.76,.38)*(.44*pow(toward,16.)+2.5*pow(toward,340.));
+        #endif
         gl_FragColor=vec4(sky,1.);
       }
     `

@@ -29,6 +29,10 @@ const fragmentShader=`
     float taper=1.-.23*smoothstep(.84,1.,abs(coord.x));
     vec3 dark=mix(vec3(.034,.15,1.),vec3(.52,.113,1.),look.y);
     vec3 blue=mix(vec3(.049,.74,1.),vec3(.59,.51,1.),look.y);
+    if(look.y<0.){
+      dark=vec3(.85,.012,.0);blue=vec3(1.,.39,.03);
+      if(look.y< -1.5){dark=vec3(.12,.29,.21);blue=vec3(.19,1.,.58);}
+    }
     vec3 col=mix(dark,blue,halo);
     col=mix(col,vec3(.944,1.,1.),core);
     col+=vec3(.41)*hot;

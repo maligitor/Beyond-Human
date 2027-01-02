@@ -21,14 +21,14 @@ button:focus-visible,select:focus-visible,input:focus-visible {outline:2px solid
 button:active {transform:scale(.98)}
 button svg,.requirements svg,.guide-step>svg,#dragHint svg {width:1.2em;height:1.2em;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
 .micro {font:var(--mono);letter-spacing:.126em;text-transform:uppercase;display:flex;align-items:center}
-#world,#boot,#poster,#preview,#menu {width:100%;height:100%;position:fixed;inset:0}
-#world {display:block;outline:0;touch-action:none;cursor:grab}
-#world:active {cursor:grabbing}
-#poster {overflow:hidden;background:#050e11;pointer-events:none}
-#artwork,.shade,#dust {position:absolute;inset:0;height:100%;width:100%}
-#artwork {object-fit:cover;object-position:64% 15%}
+#world,#boot,#poster,#preview,#menu,#spectator {width:100%;height:100%;position:fixed;inset:0}
+#world {display:block;outline:0;touch-action:none}
+[data-view=preview] #world {cursor:grab}
+[data-view=preview] #world:active {cursor:grabbing}
+#poster {overflow:hidden;pointer-events:none}
+.shade,#dust {position:absolute;inset:0;height:100%;width:100%}
 .shade {
-  background:linear-gradient(90deg,rgba(2,10,13,.58),rgba(2,10,13,.38) 28%,rgba(3,12,15,.07) 53%,transparent 72%),
+  background:linear-gradient(90deg,#03090ef7,#050b0fd3 24%,#040a0e49 48%,transparent 69%),
     linear-gradient(0deg,rgba(1,7,10,.77),rgba(1,7,10,.13) 22%,transparent 51%,rgba(1,7,10,0) 84%,rgba(1,7,10,.15));
 }
 #dust {overflow:hidden;contain:paint}
@@ -151,10 +151,10 @@ select {border:1px solid #7288928c;border-radius:2px;padding:10px 8px 10px 12px;
 #floorPlan button[aria-current] {outline:1px solid var(--accent);outline-offset:3px}
 .plan-note {margin-top:30px;font-size:11px;letter-spacing:.07em;color:var(--soft);justify-content:center}
 /* Read-only map preview */
-[data-view=preview] #leavePreview {display:flex}
-[data-view=preview] .identity {display:none}
-#preview {pointer-events:none;background:linear-gradient(0deg,#020b10dd,transparent 25%),linear-gradient(180deg,#020b1060,transparent 21%)}
-#preview button {pointer-events:auto}
+:is([data-view=preview],[data-view=arena]) #leavePreview {display:flex}
+:is([data-view=preview],[data-view=arena]) .identity {display:none}
+#preview,#spectator {pointer-events:none;background:linear-gradient(0deg,#020b10dd,transparent 25%),linear-gradient(180deg,#020b1060,transparent 21%)}
+#preview button,#spectator button {pointer-events:auto}
 .tour-foot {position:absolute;left:var(--page-x);right:var(--page-x);bottom:var(--page-y);display:grid;grid-template-columns:1fr auto 1fr;gap:20px;align-items:end}
 .room-caption {text-shadow:0 1px 5px #0816226b}
 .room-caption h2 {margin:11px 0 -5px;font-size:clamp(35px,3.5vw,75px)}
@@ -163,13 +163,12 @@ select {border:1px solid #7288928c;border-radius:2px;padding:10px 8px 10px 12px;
 .kicker i {width:23px;height:1px;background:#fff8}
 .room-steps,.cameraNav {display:flex;gap:8px}
 .cameraNav {justify-self:end}
-#viewNumber {font:var(--mono);letter-spacing:.01em;font-size:.82em;color:#c8dce0}
+#viewNumber,#watchNumber {font:var(--mono);letter-spacing:.01em;font-size:.82em;color:#c8dce0}
 #dragHint {position:absolute;top:var(--page-y);left:50%;transform:translateX(-50%);gap:11px;padding:12px 16px;background:#08171dd6;border-radius:2px;text-shadow:0 2px 3px #02151b;font-size:12px}
 #dragHint svg {width:18px;height:18px}
 #viewFade {position:absolute;inset:0;background:#071216;opacity:0;transition:opacity .22s}
 #viewFade.cover {opacity:1;transition-duration:.1s}
 @media (max-aspect-ratio: 3/2) and (min-aspect-ratio:1/1) {
-  #artwork {object-position:56% 19%}
   .menu-content {width:40vw;min-width:340px;left:6vw}
   .shade {background:linear-gradient(90deg,#040e13ce,#040e1344 44%,transparent 65%),linear-gradient(0deg,#01080bc9,transparent 24%)}
 }
@@ -189,9 +188,7 @@ select {border:1px solid #7288928c;border-radius:2px;padding:10px 8px 10px 12px;
 }
 @media (max-aspect-ratio: 999/1000) {
   :root {--page-x:6vw;--page-y:max(26px,4svh)}
-  #artwork {height:74%;width:100%;object-position:77% 0}
-  #poster {background:#050e12}
-  .shade {background:linear-gradient(0deg,#050e12 27%,rgba(4,14,18,.83) 39%,rgba(4,14,18,.17) 67%,transparent 82%,#0309094d),linear-gradient(90deg,#030c10bc,transparent 85%)}
+  .shade {background:linear-gradient(0deg,#050e12 27%,rgba(4,14,18,.83) 39%,rgba(4,14,18,.58) 62%,transparent 77%,#0309094d),linear-gradient(90deg,#030c10bc,transparent 85%)}
   .menu-content {left:8vw;top:auto;bottom:max(13svh,92px);width:min(76vw,520px);transform:none;min-width:0}
   h1 {margin-bottom:clamp(24px,4.6svh,56px)}
   .main-options {gap:.35svh;width:clamp(274px,62vw,382px)}
@@ -319,3 +316,38 @@ select {border:1px solid #7288928c;border-radius:2px;padding:10px 8px 10px 12px;
   #menu .main-options button {height:clamp(32px,6.5svh,42px)}
   #menu .main-options .primary {height:clamp(38px,7.3svh,50px)}
 }
+
+/* Gladiator profile and live arena */
+.career {display:grid;gap:6px}
+.career b {font-weight:700;letter-spacing:.105em;color:#ff9054}
+.xp-meter {display:flex;gap:10px;align-items:center;font:var(--mono);font-size:clamp(9px,.72vw,13px);letter-spacing:.035em;color:#dfded9}
+.track {height:3px;background:#ffffff36;flex:1}
+.track i {display:block;height:100%;width:0;background:#ff7f3e}
+.chapter {margin:0 0 clamp(13px,2svh,29px);color:#ff9558;letter-spacing:.245em;gap:1em;font-size:clamp(11px,.955vw,18px)}
+.chapter i {width:2.75em;height:2px;background:#ff7e3b}
+.chapter em {width:.34em;height:.34em;transform:rotate(45deg);background:currentColor}
+#spectator {background:linear-gradient(0deg,#07090eef,transparent 26%),linear-gradient(180deg,#070a0f66,transparent 16%)}
+#spectator .utility,#spectator .tool {background-color:#070e14c9}
+#spectator button:hover {background-color:#0b1b21}
+.tag {padding:4px 7px;background:#ff7b35;color:#141313;letter-spacing:.1em;text-shadow:none;font-weight:700}
+@media(max-width:960px){
+  #spectator .room-caption {grid-column:1/-1}
+  #spectator .cameraNav {grid-column:auto;grid-row:auto}
+}
+@media(max-width:570px){
+  .chapter {font-size:10px;gap:.74em}
+  #spectator .utility {padding:0 .7em;font-size:13px;gap:.48em}
+  #spectator .tour-foot {grid-template-columns:1fr auto;gap:16px 2px}
+  #spectator {background:linear-gradient(0deg,#07090ef7,transparent 33%),linear-gradient(180deg,#070a0f66,transparent 16%)}
+}
+@media(max-height:550px) and (min-aspect-ratio:1/1){
+  .chapter,.xp-meter {display:none}
+  #spectator .room-steps {grid-column:auto;grid-row:auto}
+  #spectator .tour-foot {display:flex;justify-content:space-between}
+  #spectator .room-caption h2 {font-size:24px}
+  #spectator .room-caption .kicker {display:none}
+}
+@media(max-height:645px) and (max-aspect-ratio:999/1000){
+  .chapter {font-size:9px;margin-bottom:9px}
+}
+

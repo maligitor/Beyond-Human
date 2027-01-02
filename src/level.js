@@ -5,8 +5,8 @@ import {finishMaterial, skyDome} from './surfaces.js';
 function asset(name) {
   return globalThis.BEYOND_ASSETS?.[name] ?? './assets/map/'+name;
 }
-async function unpack() {
-  const response=await fetch(asset('facility.bin'));
+export async function unpack(name="facility.bin") {
+  const response=await fetch(asset(name));
   if(!response.ok)throw new Error('Facility data could not be read ('+response.status+').');
   const compressed=await response.arrayBuffer();
   const raw=new Uint8Array(compressed,0,2);
@@ -15,19 +15,24 @@ async function unpack() {
   const stream=new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'));
   return new Response(stream).arrayBuffer();
 }
-async function imageMap(name){
+const textureCache=new Map();
+function imageMap(name){
+  if(!textureCache.has(name))textureCache.set(name,readMap(name));
+  return textureCache.get(name);
+}
+async function readMap(name){
   const image=new Image();
   image.src=asset(name+(name==='wear'?'.jpg':'.webp'));
   await image.decode();
   const texture=new T.Texture(image);
   texture.flipY=false;texture.name=name;
-  if(name!=='labels' && name!=='light')texture.wrapS=T.RepeatWrapping;
-  if(name==='wear'||name==='deck')texture.wrapT=T.RepeatWrapping;
-  if(name==='light'){
+  if(!['labels','light','arena-light','heraldry'].includes(name))texture.wrapS=T.RepeatWrapping;
+  if(name==='wear'||name==='deck'||name==='sand')texture.wrapT=T.RepeatWrapping;
+  if(name==='light'||name==='arena-light'){
     texture.minFilter=T.LinearFilter;
     texture.generateMipmaps=false;
   }
-  if(name==='deck'||name==='labels')texture.anisotropy=4;
+  if(['deck','labels','sand','heraldry'].includes(name))texture.anisotropy=4;
   texture.needsUpdate=true;
   return texture;
 }
@@ -75,7 +80,7 @@ export function deserialize(raw,tex){
     meshes.push({mesh,zone,group,pass,motion,movable});
   }
   if(offset!==raw.byteLength)throw Error('Incomplete facility mesh.');
-  scene.add(skyDome(tex.alpine));
+  scene.add(skyDome(tex.alpine,!!tex.arena));
   if(motions.sentinel&&motions.a07){
     const head=motions.a07.pivot;
     head.position.sub(motions.sentinel.pivot.position);
@@ -117,7 +122,7 @@ export function deserialize(raw,tex){
       item.mesh.visible=eyes.y>3.6 || Math.abs(dz)<11.2 || dx>2.3 || Math.abs(dz)*.35+Math.abs(dx)<8.5;
     }
   }
-  return {scene,blockers:data.blockers,update,meshes,motions};
+  return {scene,blockers:data.blockers,update,meshes,motions,tex};
 }
 
 export async function loadLevel(report=()=>{}) {
@@ -130,4 +135,11 @@ export async function loadLevel(report=()=>{}) {
   ]);
   const level=deserialize(raw,tex);
   report(1);return level;
+}
+
+export async function loadArena(){
+  const [raw,alpine,light,wear,deck,labels,env0]=await Promise.all([
+    unpack('arena.bin'),...['alpine','arena-light','wear','sand','heraldry','arena-env'].map(imageMap)
+  ]);
+  return deserialize(raw,{arena:true,alpine,light,wear,deck,labels,env0});
 }
